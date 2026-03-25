@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Homeostasis Diagnostic | MDCAT 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #f0f4f8; 
+            overflow-x: hidden;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .page-transition { animation: fadeIn 0.5s ease-out forwards; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Fast Tap Optimization */
+        .fast-tap {
+            touch-action: manipulation;
+        }
+
+        input[type="radio"]:checked + label {
+            border-color: #2563eb; 
+            background-color: #eff6ff; 
+        }
+        input[type="radio"]:checked + label .opt-letter {
+            background-color: #2563eb; 
+            color: white;
+            border-color: #2563eb;
+        }
+        
+        .correct-ans {
+            border-color: #10b981 !important; 
+            background-color: #ecfdf5 !important; 
+            color: #065f46 !important;
+        }
+        .correct-ans .opt-letter {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #10b981 !important;
+        }
+        
+        .wrong-ans {
+            border-color: #ef4444 !important; 
+            background-color: #fef2f2 !important; 
+            color: #991b1b !important;
+        }
+        .wrong-ans .opt-letter {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+
+        @keyframes pulseRed {
+            0%, 100% { background-color: #fef2f2; color: #b91c1c; }
+            50% { background-color: #fee2e2; color: #991b1b; }
+        }
+        .timer-warning {
+            animation: pulseRed 1s infinite;
+            border-color: #ef4444 !important;
+        }
+
+        .slo-bar-bg { background-color: #e2e8f0; border-radius: 9999px; height: 8px; width: 100%; overflow: hidden; }
+        .slo-bar-fill { height: 100%; transition: width 1s ease-in-out; }
+        .progress-bar-fill { transition: width 0.3s ease-in-out; }
+        
+        /* Padding for safe areas on mobile devices */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center">
+
+    <!-- Screen 1: Access Gate -->
+    <div id="gate-screen" class="min-h-screen w-full flex items-center justify-center p-4 md:p-6 page-transition">
+        <div class="max-w-md w-full bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl p-6 md:p-10 text-center border border-blue-100">
+            <div class="select-none">
+                <h1 class="text-3xl md:text-4xl font-extrabold text-blue-700 mb-1 tracking-tighter">EXAMIFY.PK</h1>
+                <div class="h-1 w-12 bg-blue-600 mx-auto rounded-full mb-4"></div>
+            </div>
+            <h2 class="text-base md:text-lg font-bold text-slate-700 mb-8 uppercase tracking-widest">MDCAT JUNOON BATCH</h2>
+            
+            <div class="space-y-5 md:space-y-6">
+                <div class="relative">
+                    <input type="text" id="access-code" placeholder="ENTER JUNOON CODE" 
+                           class="w-full px-4 py-4 md:px-6 md:py-5 rounded-xl md:rounded-2xl bg-slate-50 border-2 border-transparent focus:border-blue-500 focus:bg-white focus:outline-none text-center text-lg md:text-xl font-black uppercase tracking-[0.2em] transition-all">
+                </div>
+                
+                <button onclick="unlockContent()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-4 md:py-5 rounded-xl md:rounded-2xl shadow-xl shadow-blue-200 transform active:scale-95 transition-all text-base md:text-lg flex items-center justify-center gap-2">
+                    <span>START DIAGNOSTIC</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                
+                <p id="error-msg" class="text-red-500 font-bold text-sm hidden">Invalid Access Code! Contact Admin</p>
+            </div>
+
+            <p class="mt-8 md:mt-10 text-slate-400 text-[10px] md:text-xs font-semibold uppercase tracking-widest">HOMEOSTASIS DIAGNOSTIC • 20 MCQs</p>
+        </div>
+    </div>
+
+    <!-- Screen 2: App Container -->
+    <div id="main-app" class="hidden w-full max-w-5xl mx-auto px-0 md:px-8 py-0 md:py-8 flex-col flex-grow page-transition relative pb-28 md:pb-0">
+        
+        <!-- Mobile Optimized Sticky Header -->
+        <header class="sticky top-0 md:top-4 z-40 bg-white/95 backdrop-blur-md shadow-sm md:shadow-md border-b md:border border-blue-100 md:rounded-[2rem] p-3 md:p-6 w-full flex flex-col gap-2 md:flex-row md:justify-between transition-all mb-6 md:mb-8">
+            <div class="flex justify-between items-center w-full md:w-auto">
+                <div class="text-left cursor-pointer select-none flex-shrink-0" id="header-logo">
+                    <h1 class="text-xl md:text-3xl font-extrabold text-blue-700 tracking-tighter hover:scale-105 transition-transform origin-left">EXAMIFY.PK</h1>
+                    <p class="text-[8px] md:text-xs font-bold text-blue-400 uppercase tracking-widest hidden md:block">MDCAT 2026 PREP</p>
+                </div>
+                
+                <!-- Timer Display -->
+                <div id="timer-container" class="bg-red-50 border border-red-200 text-red-700 text-sm md:text-lg font-black rounded-lg md:rounded-xl px-3 py-1.5 md:px-5 md:py-3 shadow-inner flex items-center gap-1.5 md:gap-2">
+                    <i class="fa-solid fa-clock"></i> <span id="timer-display">20:00</span>
+                </div>
+
+                <!-- Desktop Score Display (Hidden until submit) -->
+                <div id="score-display" class="hidden md:hidden bg-white px-6 py-2 rounded-xl border-2 border-blue-600 items-center gap-4 justify-center shadow-md">
+                    <div class="text-right">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Diagnostic Score</p>
+                        <p class="text-xl font-black text-blue-700"><span id="score-value">0</span> / 20</p>
+                    </div>
+                    <div class="h-10 w-10 bg-blue-600 text-white rounded-full flex items-center justify-center text-xl shadow-inner flex-shrink-0">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attempted Progress Bar -->
+            <div id="progress-container" class="bg-blue-50 border border-blue-100 rounded-lg md:rounded-xl px-3 py-1.5 md:px-3 md:py-2 shadow-inner w-full md:w-64 flex flex-col justify-center">
+                <div class="flex justify-between items-center mb-1 w-full gap-4">
+                    <span class="text-[9px] md:text-[10px] font-black text-blue-600 uppercase tracking-widest">Attempted</span>
+                    <span class="text-[10px] md:text-xs font-black text-blue-800"><span id="attempted-count">0</span> / 20</span>
+                </div>
+                <div class="w-full bg-blue-200/50 rounded-full h-1.5 md:h-2">
+                    <div id="live-progress-bar" class="bg-blue-600 h-1.5 md:h-2 rounded-full progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-grow flex flex-col w-full px-3 md:px-0">
+            <div class="mb-5 md:mb-8 px-3 md:px-4 border-l-4 border-blue-600">
+                <h2 class="text-lg md:text-2xl font-black text-slate-800 uppercase tracking-tight">Diagnostic Test: Homeostasis</h2>
+                <p class="text-slate-500 text-[10px] md:text-sm font-semibold mt-1 md:mt-2">
+                    <i class="fa-solid fa-file-medical text-blue-500 mr-1 md:mr-1.5"></i>Complete this 20-MCQ test to identify weak areas. Results must be shared via WhatsApp to proceed to the lecture.
+                </p>
+            </div>
+
+            <!-- PMDC SLO Report (Hidden until submit) -->
+            <div id="slo-report-container" class="hidden mb-8 md:mb-12 bg-white rounded-[1.25rem] md:rounded-[2rem] border md:border-2 border-slate-200 shadow-lg md:shadow-xl p-4 md:p-8 page-transition">
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 md:gap-4 mb-4 md:mb-6 border-b border-slate-100 pb-4 md:pb-5">
+                    <div class="flex items-center gap-3 md:gap-4">
+                        <div class="w-10 h-10 md:w-12 md:h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-xl md:text-2xl shadow-inner shrink-0">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg md:text-2xl font-black text-slate-800 tracking-tight">PMDC SLO Calibrator</h2>
+                            <p class="text-slate-500 text-[10px] md:text-sm font-medium mt-0.5 md:mt-1">Detailed performance analysis based on official PMDC objectives.</p>
+                        </div>
+                    </div>
+                    <button onclick="document.getElementById('questions-container').scrollIntoView({behavior: 'smooth'})" class="px-4 py-2 md:px-5 md:py-2.5 bg-slate-100 hover:bg-blue-50 text-blue-600 font-bold rounded-lg md:rounded-xl transition-colors flex items-center justify-center gap-2 text-xs md:text-sm whitespace-nowrap active:scale-95">
+                        Review Answers <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                </div>
+                <div id="slo-list" class="space-y-3 md:space-y-6">
+                    <!-- SLO results injected via JS -->
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div id="questions-container" class="space-y-4 md:space-y-6"></div>
+
+            <!-- Desktop Action Buttons -->
+            <div class="hidden md:flex mt-12 pt-8 border-t-2 border-blue-100 flex-row justify-between items-center gap-4" id="desktop-actions">
+                <button id="submit-btn" class="px-10 py-4 w-full bg-blue-600 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg">
+                    <i class="fa-solid fa-clipboard-check text-xl"></i> SUBMIT DIAGNOSTIC
+                </button>
+                
+                <!-- Post Submit Action Buttons -->
+                <div id="post-submit-actions" class="hidden w-full flex-row gap-4">
+                    <button onclick="shareResultsWhatsApp()" class="flex-1 px-8 py-4 bg-green-500 text-white font-extrabold rounded-2xl shadow-lg shadow-green-200 hover:bg-green-600 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg">
+                        <i class="fa-brands fa-whatsapp text-2xl"></i> SHARE RESULTS
+                    </button>
+                    <button onclick="proceedToLecture()" class="flex-1 px-8 py-4 bg-blue-600 text-white font-extrabold rounded-2xl shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-3 text-lg">
+                        <i class="fa-solid fa-play text-xl"></i> PROCEED TO LECTURE
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <footer class="mt-10 md:mt-16 mb-4 md:mb-8 py-6 md:py-8 text-center border-t border-slate-200">
+            <p class="text-[10px] md:text-xs font-bold text-slate-400 tracking-[0.2em]">© EXAMIFY.PK - MDCAT PREP <span id="current-year"></span></p>
+        </footer>
+    </div>
+
+    <!-- Mobile Bottom Action Bar (Fixed) -->
+    <div id="mobile-action-bar" class="md:hidden fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-200 p-4 z-50 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.08)] pb-safe transition-transform duration-300 transform translate-y-full">
+        <!-- Pre-submit state -->
+        <div id="mobile-progress-state" class="flex justify-between items-center w-full">
+            <div class="text-left flex flex-col">
+                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Questions</span>
+                <span class="text-sm font-black text-slate-800"><span id="mobile-attempted-count">0</span> / 20</span>
+            </div>
+            <button id="mobile-submit-btn" class="px-6 py-2.5 bg-blue-600 text-white font-extrabold rounded-xl shadow-md shadow-blue-200 active:scale-95 transition-all text-sm flex items-center gap-2">
+                <i class="fa-solid fa-clipboard-check"></i> SUBMIT
+            </button>
+        </div>
+        <!-- Post-submit state (Diagnostic specific) -->
+        <div id="mobile-result-state" class="hidden flex-col justify-center items-center w-full gap-3">
+            <div class="flex justify-between items-center w-full">
+                <div class="text-left flex items-center gap-3">
+                    <div class="h-9 w-9 bg-blue-600 text-white rounded-full flex items-center justify-center text-lg shadow-inner">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Score</span>
+                        <span class="text-base font-black text-blue-700"><span id="mobile-score-value">0</span> / 20</span>
+                    </div>
+                </div>
+            </div>
+            <div class="flex w-full gap-2">
+                <button onclick="shareResultsWhatsApp()" class="flex-1 py-3 bg-green-500 text-white font-extrabold rounded-xl shadow-md shadow-green-200 active:scale-95 transition-all text-sm flex justify-center items-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> SHARE
+                </button>
+                <button onclick="proceedToLecture()" class="flex-1 py-3 bg-blue-600 text-white font-extrabold rounded-xl shadow-md shadow-blue-200 active:scale-95 transition-all text-sm flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-play"></i> LECTURE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Motivational Easter Egg Modal -->
+    <div id="egg-modal" class="fixed inset-0 bg-blue-900/90 backdrop-blur-md hidden flex-col items-center justify-center z-50 p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] md:rounded-[3rem] p-8 md:p-10 max-w-md w-full text-center shadow-2xl scale-0 transition-transform duration-500" id="egg-content">
+            <div class="w-16 h-16 md:w-20 md:h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-5 md:mb-6 border-4 border-blue-100 shadow-inner">
+                <i class="fa-solid fa-user-doctor text-3xl md:text-4xl text-blue-600"></i>
+            </div>
+            <h3 class="text-xl md:text-2xl font-black text-blue-700 mb-3 md:mb-4 uppercase tracking-tighter">Secret Unlocked!</h3>
+            <p class="text-sm md:text-base text-slate-600 font-medium leading-relaxed mb-6 md:mb-8 italic">"Success is not final, failure is not fatal: it is the <span class="text-blue-600 font-bold">Junoon</span> to continue that counts. Keep pushing, future doctor!"</p>
+            <button onclick="closeEgg()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 md:py-4 rounded-xl md:rounded-2xl shadow-lg transition-colors active:scale-95 transform text-sm md:text-base">CONTINUE TEST</button>
+        </div>
+    </div>
+
+    <!-- Lecture Pop-up Modal -->
+    <div id="lecture-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden flex-col items-center justify-center z-50 p-6 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-[2rem] md:rounded-[3rem] p-8 md:p-10 max-w-md w-full text-center shadow-2xl scale-0 transition-transform duration-500" id="lecture-content">
+            <div class="w-16 h-16 md:w-20 md:h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-5 md:mb-6 border-4 border-blue-100 shadow-inner">
+                <i class="fa-solid fa-graduation-cap text-3xl md:text-4xl text-blue-600"></i>
+            </div>
+            <h3 class="text-xl md:text-2xl font-black text-slate-800 mb-2 uppercase tracking-tighter">Next Step: Lecture</h3>
+            <p class="text-sm md:text-base text-slate-500 font-medium leading-relaxed mb-6 md:mb-8">You have completed the diagnostic test. Please share your score via WhatsApp to unlock the next Homeostasis lecture.</p>
+            
+            <div class="space-y-3">
+                <button onclick="shareResultsWhatsApp()" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3.5 rounded-xl shadow-md transition-colors active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> STEP 1: SHARE SCORE
+                </button>
+                <!-- Replace '#' with your actual lecture URL below -->
+                <button onclick="window.location.href='#'" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-colors active:scale-95 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-play"></i> STEP 2: WATCH LECTURE
+                </button>
+                <button onclick="closeLectureModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-3 rounded-xl transition-colors active:scale-95 mt-2">
+                    Review Mistakes First
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const VALID_CODES = ["JUNOON-0010", "JUNOON-0020", "JUNOON-0030"];
+        document.getElementById('current-year').innerText = new Date().getFullYear();
+
+        // PMDC SLO Definitions for Chapter 15: Homeostasis
+        const SLO_DEFS = {
+            "15.1": "Urinary System Organs & Kidney Structure",
+            "15.2": "Glomerular Filtration, Reabsorption & Secretion",
+            "15.3": "Kidney functioning: Excretion & Osmoregulation",
+            "15.4": "Glomerular vs. Peritubular Capillaries",
+            "15.5": "Causes & Treatments of Kidney Stones",
+            "15.6": "Causes of Kidney Failure",
+            "15.7": "Thermoregulation & its Needs",
+            "15.8": "Nitrogenous Excretory Compounds"
+        };
+
+        // 20 Homeostasis Diagnostic MCQs accurately mapped to PMDC Ch. 15 SLOs
+        const quizData = [
+            { id: 1, text: "Which structure transports urine from the kidney directly to the urinary bladder?", options: ["Urethra", "Ureter", "Renal pelvis", "Collecting duct"], answer: 1, slo: "15.1", exp: "The ureter is the muscular tube that transports urine from the kidney's renal pelvis to the urinary bladder." },
+            { id: 2, text: "The outer, granular region of the kidney, which houses the Bowman's capsules and convoluted tubules, is called the:", options: ["Renal medulla", "Renal pelvis", "Renal cortex", "Renal pyramid"], answer: 2, slo: "15.1", exp: "The renal cortex is the outer, granular layer of the kidney where glomerular filtration initially takes place." },
+            { id: 3, text: "During urine formation, what is the primary driving force for glomerular filtration?", options: ["Active transport of ions", "Osmotic pressure of blood", "Hydrostatic blood pressure", "Tubular secretion"], answer: 2, slo: "15.2", exp: "High hydrostatic blood pressure within the glomerular capillaries forces water and small solutes into the Bowman's capsule." },
+            { id: 4, text: "Maximum selective reabsorption of useful substances like glucose and amino acids occurs in the:", options: ["Proximal convoluted tubule", "Loop of Henle", "Distal convoluted tubule", "Collecting duct"], answer: 0, slo: "15.2", exp: "The Proximal Convoluted Tubule (PCT) is lined with microvilli and is responsible for reabsorbing nearly all glucose and amino acids." },
+            { id: 5, text: "Which of the following substances normally does NOT pass through the glomerular filter into Bowman's capsule?", options: ["Glucose", "Amino acids", "Urea", "Plasma proteins"], answer: 3, slo: "15.2", exp: "Plasma proteins and red blood cells are physically too large to pass through the fenestrated walls of the glomerular capillaries." },
+            { id: 6, text: "Tubular secretion primarily involves the active transport of substances like H+ and K+ ions from the blood into the:", options: ["Glomerulus", "Bowman's capsule", "Distal convoluted tubule", "Renal pelvis"], answer: 2, slo: "15.2", exp: "Tubular secretion primarily occurs in the Distal Convoluted Tubule (DCT), where excess ions and drugs are actively transported into the filtrate." },
+            { id: 7, text: "The kidneys act as osmoregulators by producing dilute (hypotonic) urine when:", options: ["Water intake is excessive", "The body is dehydrated", "ADH levels are high", "Blood volume is extremely low"], answer: 0, slo: "15.3", exp: "When water intake is excessive, ADH secretion is inhibited, making the collecting ducts impermeable to water and resulting in copious dilute urine." },
+            { id: 8, text: "Kidneys serve a vital dual role in the human body. They eliminate nitrogenous wastes (excretion) and also:", options: ["Produce bile", "Maintain water and salt balance", "Regulate body temperature", "Digest proteins"], answer: 1, slo: "15.3", exp: "The dual functional role of the kidney is excretion (removing urea) and osmoregulation (maintaining the water/salt equilibrium of the blood)." },
+            { id: 9, text: "In the kidney, which capillary bed is specifically adapted for high-pressure filtration rather than absorption?", options: ["Peritubular capillaries", "Vasa recta", "Glomerular capillaries", "Pulmonary capillaries"], answer: 2, slo: "15.4", exp: "Glomerular capillaries have uniquely high hydrostatic pressure and fenestrations to efficiently filter plasma into Bowman's capsule." },
+            { id: 10, text: "The peritubular capillaries are functionally crucial because they directly:", options: ["Filter blood to form ultrafiltrate", "Reabsorb useful substances from the tubular fluid back into the blood", "Transport urine to the renal pelvis", "Produce antidiuretic hormone"], answer: 1, slo: "15.4", exp: "Peritubular capillaries tightly surround the nephron tubules to recover (reabsorb) water, glucose, and essential ions back into the systemic circulation." },
+            { id: 11, text: "The most common type of kidney stones are formed from the precipitation of:", options: ["Uric acid", "Cholesterol", "Calcium oxalate", "Cystine"], answer: 2, slo: "15.5", exp: "About 70-80% of all kidney stones are calcium-based stones, predominantly composed of calcium oxalate." },
+            { id: 12, text: "A non-surgical treatment for kidney stones that uses high-energy shock waves to break the stones into smaller pieces is called:", options: ["Hemodialysis", "Lithotripsy", "Peritoneal dialysis", "Kidney transplant"], answer: 1, slo: "15.5", exp: "Extracorporeal Shock Wave Lithotripsy (ESWL) uses targeted sound waves to crush stones so they can safely pass through the urinary tract." },
+            { id: 13, text: "Which of the following is a primary contributing factor to the formation of kidney stones?", options: ["Overhydration", "High fluid intake", "Dehydration and highly concentrated urine", "Low salt diet"], answer: 2, slo: "15.5", exp: "Severe dehydration leads to highly concentrated urine, allowing minerals and salts to easily crystallize and form hard stones." },
+            { id: 14, text: "Chronic kidney failure is most frequently caused by long-term complications of:", options: ["Asthma and bronchitis", "Diabetes mellitus and hypertension (high blood pressure)", "Osteoporosis and arthritis", "Hepatitis and cirrhosis"], answer: 1, slo: "15.6", exp: "Diabetes and chronic high blood pressure severely damage the delicate glomerular capillaries over time, leading to eventual renal failure." },
+            { id: 15, text: "When the kidneys undergo end-stage failure, which clinical treatment acts as an artificial kidney to clear wastes from the blood?", options: ["Lithotripsy", "Hemodialysis", "Blood transfusion", "Chemotherapy"], answer: 1, slo: "15.6", exp: "Hemodialysis uses a dialyzer machine to physically filter urea and excess salts from the patient's blood when the kidneys can no longer do so." },
+            { id: 16, text: "Thermoregulation is critically essential for the human body primarily because:", options: ["It prevents water loss from the skin", "Enzymes require an optimal narrow temperature range to function effectively", "It maintains blood glucose levels", "It prevents the entry of pathogens"], answer: 1, slo: "15.7", exp: "Human enzymes have an optimum temperature near 37°C; drastic deviations can denature them or dangerously slow down metabolic reactions." },
+            { id: 17, text: "Which of the following represents a physiological response to hyperthermia (heat stress) in humans?", options: ["Shivering and piloerection", "Vasoconstriction of skin capillaries", "Vasodilation of skin capillaries and sweating", "Increased metabolic rate"], answer: 2, slo: "15.7", exp: "Vasodilation brings warm blood to the skin to radiate excess heat, while sweating allows for evaporative cooling to lower body temperature." },
+            { id: 18, text: "The primary nitrogenous waste compound excreted by humans is:", options: ["Ammonia", "Uric acid", "Urea", "Creatinine"], answer: 2, slo: "15.8", exp: "Humans and other mammals convert highly toxic ammonia into less toxic urea inside the liver, which is subsequently excreted by the kidneys." },
+            { id: 19, text: "Which of the following lists the three main nitrogenous waste compounds in order of decreasing toxicity?", options: ["Ammonia, Urea, Uric acid", "Uric acid, Urea, Ammonia", "Urea, Ammonia, Uric acid", "Ammonia, Uric acid, Urea"], answer: 0, slo: "15.8", exp: "Ammonia is the most toxic (requires maximum water to excrete), urea is intermediate, and uric acid is the least toxic (requires minimal water)." },
+            { id: 20, text: "The inner region of the kidney consisting of cone-shaped masses is called the:", options: ["Renal cortex", "Renal medulla", "Renal pelvis", "Ureter"], answer: 1, slo: "15.1", exp: "The renal medulla is the inner portion of the kidney containing the renal pyramids, which are cone-shaped tissue masses." }
+        ];
+
+        let userAnswers = {}; 
+        let isSubmitted = false;
+        let eggClicks = 0;
+        let finalTestScore = 0; // Store globally for WhatsApp sharing
+        
+        // Timer Variables
+        let totalTimeSeconds = quizData.length * 60; // 20 mins
+        let timerInterval;
+
+        const gateScreen = document.getElementById('gate-screen');
+        const mainApp = document.getElementById('main-app');
+        const questionsContainer = document.getElementById('questions-container');
+        const submitBtn = document.getElementById('submit-btn');
+        const scoreDisplay = document.getElementById('score-display');
+        const scoreValue = document.getElementById('score-value');
+        const errorMsg = document.getElementById('error-msg');
+        const timerDisplay = document.getElementById('timer-display');
+        const timerContainer = document.getElementById('timer-container');
+        const sloReportContainer = document.getElementById('slo-report-container');
+        const mobileActionBar = document.getElementById('mobile-action-bar');
+        const desktopActions = document.getElementById('desktop-actions');
+        const postSubmitActions = document.getElementById('post-submit-actions');
+
+        function unlockContent() {
+            const input = document.getElementById('access-code').value.trim().toUpperCase();
+            if (VALID_CODES.includes(input)) {
+                gateScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                mainApp.classList.add('flex');
+                
+                // Show the mobile action bar and slide it in
+                mobileActionBar.classList.remove('translate-y-full');
+                
+                loadQuestions();
+                startTimer();
+            } else {
+                errorMsg.classList.remove('hidden');
+                setTimeout(() => errorMsg.classList.add('hidden'), 2000);
+            }
+        }
+
+        document.getElementById('access-code').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') unlockContent();
+        });
+
+        function init() {
+            submitBtn.addEventListener('click', () => gradeTest(false));
+            document.getElementById('mobile-submit-btn').addEventListener('click', () => gradeTest(false));
+        }
+
+        function startTimer() {
+            totalTimeSeconds = quizData.length * 60;
+            updateTimerUI();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                totalTimeSeconds--;
+                updateTimerUI();
+
+                if(totalTimeSeconds <= 60) {
+                    timerContainer.classList.add('timer-warning');
+                }
+
+                if (totalTimeSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerContainer.classList.remove('timer-warning');
+                    timerDisplay.innerText = "00:00";
+                    gradeTest(true); 
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            let minutes = Math.floor(totalTimeSeconds / 60);
+            let seconds = totalTimeSeconds % 60;
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerDisplay.innerText = timeString;
+            
+            if (!isSubmitted) {
+                document.title = `(${timeString}) Homeostasis | MDCAT`;
+            }
+        }
+
+        function loadQuestions() {
+            userAnswers = {};
+            isSubmitted = false;
+            document.title = "Homeostasis Diagnostic | MDCAT 2026";
+            
+            document.getElementById('progress-container').classList.remove('hidden');
+            document.getElementById('progress-container').classList.add('flex');
+            scoreDisplay.classList.add('hidden');
+            scoreDisplay.classList.remove('md:flex');
+            
+            document.getElementById('mobile-progress-state').classList.remove('hidden');
+            document.getElementById('mobile-progress-state').classList.add('flex');
+            document.getElementById('mobile-result-state').classList.add('hidden');
+            document.getElementById('mobile-result-state').classList.remove('flex');
+            
+            sloReportContainer.classList.add('hidden');
+            submitBtn.classList.remove('hidden');
+            postSubmitActions.classList.add('hidden');
+            postSubmitActions.classList.remove('flex');
+            
+            timerContainer.classList.remove('hidden', 'timer-warning');
+            questionsContainer.innerHTML = '';
+            
+            updateProgressUI();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            quizData.forEach((q, index) => {
+                const qDiv = document.createElement('div');
+                qDiv.className = 'bg-white p-5 md:p-8 rounded-[1.25rem] md:rounded-[2rem] border border-blue-100 shadow-sm hover:shadow-md transition-shadow duration-300';
+                qDiv.id = `q-container-${q.id}`;
+                
+                let html = `
+                    <div class="flex items-start mb-4 md:mb-6">
+                        <span class="flex-shrink-0 bg-blue-100 text-blue-700 font-black w-8 h-8 md:w-10 md:h-10 rounded-full flex items-center justify-center mr-3 md:mr-4 text-xs md:text-sm border border-blue-200">${index + 1}</span>
+                        <div><h3 class="text-slate-800 font-bold text-sm md:text-xl leading-relaxed mt-1 md:mt-0 break-words">${q.text}</h3></div>
+                    </div>
+                    <div class="space-y-2.5 md:space-y-3 pl-0 md:pl-14">
+                `;
+
+                q.options.forEach((opt, optIdx) => {
+                    const optId = `q${q.id}_opt${optIdx}`;
+                    html += `
+                        <div class="relative group">
+                            <input type="radio" name="q${q.id}" id="${optId}" value="${optIdx}" class="peer sr-only" onchange="handleSelect(${q.id}, ${optIdx})">
+                            <label for="${optId}" class="fast-tap flex items-center p-3 md:p-4 border-2 border-slate-100 rounded-xl cursor-pointer hover:bg-blue-50/50 hover:border-blue-200 transition-colors duration-75 bg-white select-none">
+                                <span class="opt-letter w-7 h-7 md:w-8 md:h-8 rounded-full border-2 border-slate-200 mr-3 md:mr-4 flex items-center justify-center text-xs md:text-sm font-black text-slate-400 group-hover:border-blue-300 group-hover:text-blue-400 transition-colors duration-75 flex-shrink-0">
+                                    ${String.fromCharCode(65 + optIdx)}
+                                </span>
+                                <span class="text-slate-600 font-semibold text-sm md:text-[15px] leading-snug break-words">${opt}</span>
+                            </label>
+                        </div>
+                    `;
+                });
+                
+                html += `</div>
+                         <div id="feedback-${q.id}" class="hidden mt-5 md:mt-6 pl-0 md:pl-14 text-xs md:text-sm font-bold p-3 md:p-4 rounded-xl"></div>
+                         <div id="exp-${q.id}" class="hidden mt-2.5 md:mt-3 pl-0 md:pl-14 text-xs md:text-sm text-slate-500 font-medium leading-relaxed">
+                             <strong class="text-blue-600">Explanation:</strong> ${q.exp}
+                         </div>`;
+                
+                qDiv.innerHTML = html;
+                questionsContainer.appendChild(qDiv);
+            });
+        }
+
+        window.handleSelect = function(qId, optIdx) {
+            if (!isSubmitted) {
+                userAnswers[qId] = optIdx;
+                updateProgressUI();
+            }
+        };
+
+        function updateProgressUI() {
+            const attemptedCount = Object.keys(userAnswers).length;
+            document.getElementById('attempted-count').innerText = attemptedCount;
+            const percentage = (attemptedCount / quizData.length) * 100;
+            document.getElementById('live-progress-bar').style.width = percentage + '%';
+            document.getElementById('mobile-attempted-count').innerText = attemptedCount;
+        }
+
+        function gradeTest(isAutoSubmit) {
+            clearInterval(timerInterval); 
+            timerContainer.classList.add('hidden'); 
+            timerContainer.classList.remove('timer-warning');
+            
+            document.getElementById('progress-container').classList.add('hidden');
+            document.getElementById('progress-container').classList.remove('flex');
+            
+            document.title = "Diagnostic Results | Homeostasis";
+
+            let score = 0;
+            isSubmitted = true;
+            
+            // Toggle Action Buttons to Share & Proceed Mode
+            submitBtn.classList.add('hidden');
+            postSubmitActions.classList.remove('hidden');
+            postSubmitActions.classList.add('flex');
+
+            let sloStats = {};
+            Object.keys(SLO_DEFS).forEach(key => {
+                sloStats[key] = { total: 0, correct: 0 };
+            });
+
+            quizData.forEach(q => {
+                const selected = userAnswers[q.id];
+                const correct = q.answer;
+                const inputs = document.getElementsByName(`q${q.id}`);
+                
+                if (sloStats[q.slo]) {
+                    sloStats[q.slo].total++;
+                }
+
+                inputs.forEach(input => input.disabled = true);
+                
+                const feedbackDiv = document.getElementById(`feedback-${q.id}`);
+                const expDiv = document.getElementById(`exp-${q.id}`);
+                
+                feedbackDiv.classList.remove('hidden');
+                expDiv.classList.remove('hidden');
+
+                if (selected === correct) {
+                    score++;
+                    if (sloStats[q.slo]) sloStats[q.slo].correct++;
+                    
+                    document.querySelector(`label[for="q${q.id}_opt${selected}"]`).classList.add('correct-ans');
+                    feedbackDiv.classList.add('bg-green-50', 'text-green-700', 'border', 'border-green-200');
+                    feedbackDiv.innerHTML = `<i class="fa-solid fa-circle-check mr-2 text-green-500 text-base md:text-lg"></i> Correct`;
+                } else {
+                    if (selected !== undefined) {
+                        document.querySelector(`label[for="q${q.id}_opt${selected}"]`).classList.add('wrong-ans');
+                    }
+                    document.querySelector(`label[for="q${q.id}_opt${correct}"]`).classList.add('correct-ans');
+                    feedbackDiv.classList.add('bg-red-50', 'text-red-700', 'border', 'border-red-200');
+                    
+                    let msg = "Incorrect.";
+                    if (selected === undefined) {
+                        msg = isAutoSubmit ? "Time's up! Unanswered." : "Left Blank.";
+                    }
+                    feedbackDiv.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2 text-red-500 text-base md:text-lg"></i> ${msg} The correct answer is <strong>Option ${String.fromCharCode(65 + correct)}</strong>.`;
+                }
+            });
+
+            finalTestScore = score; // Save score for WhatsApp function
+
+            // Update Desktop Header Score
+            scoreValue.innerText = score;
+            scoreDisplay.classList.remove('hidden');
+            scoreDisplay.classList.add('md:flex');
+            
+            // Update Mobile Bottom Bar Score
+            document.getElementById('mobile-score-value').innerText = score;
+            document.getElementById('mobile-progress-state').classList.add('hidden');
+            document.getElementById('mobile-progress-state').classList.remove('flex');
+            document.getElementById('mobile-result-state').classList.remove('hidden');
+            document.getElementById('mobile-result-state').classList.add('flex');
+            
+            generateSLOReport(sloStats);
+
+            if (score / quizData.length >= 0.8) {
+                confetti({ particleCount: 200, spread: 100, origin: { y: 0.6 }, colors: ['#2563eb', '#10b981', '#ffffff'] });
+            }
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // Auto-show lecture modal 3 seconds after submission
+            setTimeout(proceedToLecture, 3000);
+        }
+
+        function generateSLOReport(stats) {
+            const list = document.getElementById('slo-list');
+            list.innerHTML = '';
+
+            Object.keys(stats).forEach(sloKey => {
+                const stat = stats[sloKey];
+                if(stat.total === 0) return;
+
+                const percentage = Math.round((stat.correct / stat.total) * 100);
+                
+                let badgeColor, badgeText, barColor;
+                if (percentage >= 80) {
+                    badgeColor = 'bg-green-100 text-green-700 border-green-200';
+                    badgeText = 'Strong';
+                    barColor = 'bg-green-500';
+                } else if (percentage >= 50) {
+                    badgeColor = 'bg-yellow-100 text-yellow-700 border-yellow-200';
+                    badgeText = 'Review Needed';
+                    barColor = 'bg-yellow-400';
+                } else {
+                    badgeColor = 'bg-red-100 text-red-700 border-red-200';
+                    badgeText = 'Weak Area';
+                    barColor = 'bg-red-500';
+                }
+
+                const html = `
+                    <div class="p-3 md:p-4 rounded-xl border border-slate-100 bg-slate-50">
+                        <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 md:mb-3">
+                            <div>
+                                <span class="text-[10px] md:text-xs font-black text-slate-400 uppercase tracking-widest mr-2">SLO ${sloKey}</span>
+                                <span class="font-bold text-sm md:text-base text-slate-700">${SLO_DEFS[sloKey]}</span>
+                            </div>
+                            <span class="px-2.5 py-1 text-[9px] md:text-[10px] font-black uppercase tracking-widest border rounded-full self-start sm:self-auto ${badgeColor}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-3 md:gap-4">
+                            <div class="slo-bar-bg flex-grow">
+                                <div class="slo-bar-fill ${barColor}" style="width: ${percentage}%"></div>
+                            </div>
+                            <span class="font-black text-xs md:text-sm text-slate-600 min-w-[2.5rem] md:min-w-[3rem] text-right">${percentage}%</span>
+                        </div>
+                    </div>
+                `;
+                list.innerHTML += html;
+            });
+
+            sloReportContainer.classList.remove('hidden');
+        }
+
+        // WhatsApp and Proceed Features
+        function shareResultsWhatsApp() {
+            const message = `Hello Sir! I have completed the MDCAT Junoon Homeostasis Diagnostic Test.\n\nMy Score is: ${finalTestScore} / 20\n\nPlease grant me access to the next lecture.`;
+            const whatsappUrl = `https://wa.me/923108447871?text=${encodeURIComponent(message)}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        function proceedToLecture() {
+            const modal = document.getElementById('lecture-modal');
+            const content = document.getElementById('lecture-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-0');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeLectureModal() {
+            const modal = document.getElementById('lecture-modal');
+            const content = document.getElementById('lecture-content');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-0');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        document.getElementById('header-logo').addEventListener('click', () => {
+            eggClicks++;
+            if (eggClicks === 7) {
+                confetti({ particleCount: 300, spread: 120, origin: { y: 0.6 }, colors: ['#2563eb', '#ffffff', '#60a5fa'] });
+                const modal = document.getElementById('egg-modal');
+                const content = document.getElementById('egg-content');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    content.classList.remove('scale-0');
+                    content.classList.add('scale-100');
+                }, 10);
+                eggClicks = 0;
+            }
+        });
+
+        function closeEgg() {
+            const modal = document.getElementById('egg-modal');
+            const content = document.getElementById('egg-content');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-0');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        init();
+    </script>
+</body>
+</html>
